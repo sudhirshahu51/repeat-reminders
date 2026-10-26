@@ -95,9 +95,9 @@ def mix(c, other, t):
 
 
 # The artwork is laid out in the coordinates of the 1024 px reference picture (page, three dots, lines, bell) and scaled
-# into the 108 space: IMG_K sets the size, and the middle of the picture lands on (54, 54).
-IMG_K = 0.068
-IMG_CX, IMG_CY = 521.5, 522.5
+# into the 108 space: IMG_K sets the size, and the middle of the page (not the bell) lands on (54, 54), with the bell tip inside the circle.
+IMG_K = 0.056
+IMG_CX, IMG_CY = 472.5, 510.0
 BELL_LIGHT, BELL_DARK = "#FAC328", "#E9B20D"
 
 
