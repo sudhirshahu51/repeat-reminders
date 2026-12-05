@@ -209,7 +209,7 @@ fun SettingsScreen(
     }
 }
 
-private const val PRIVACY_URL = "https://sudhirshahu51.github.io/repeat-reminders/privacy.html"
+private const val PRIVACY_URL = "https://github.com/sudhirshahu51/repeat-reminders/blob/main/PRIVACY.md"
 private const val SUPPORT_EMAIL = "sudhirkumarshahu80@gmail.com"
 
 @Composable
