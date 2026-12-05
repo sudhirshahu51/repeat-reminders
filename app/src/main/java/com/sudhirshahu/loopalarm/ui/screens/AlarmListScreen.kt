@@ -23,13 +23,16 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Repeat
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -40,6 +43,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -84,6 +88,10 @@ fun AlarmListScreen(
     onOpen: (Alarm) -> Unit,
     onQuickAdd: () -> Unit,
     onOpenPermissions: () -> Unit,
+    /** half-finished reminders, listed first: tap one to finish it in the editor, or delete it */
+    drafts: List<Alarm> = emptyList(),
+    onEditDraft: (Alarm) -> Unit = {},
+    onDeleteDraft: (Alarm) -> Unit = {},
 ) {
     // Re-evaluate "next ring" times as the clock moves.
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -104,9 +112,9 @@ fun AlarmListScreen(
     // While searching, every group is open so the matches can be seen.
     val isCollapsed = { group: String -> q.isEmpty() && group !in expanded }
     // Search by name, group, notes or the people picked.
-    val shown = if (q.isEmpty()) alarms else alarms.filter { a ->
-        listOf(a.displayName, a.groupName, a.notes, a.peopleList).any { it.contains(q, ignoreCase = true) }
-    }
+    val matches = { a: Alarm -> listOf(a.displayName, a.groupName, a.notes, a.peopleList).any { it.contains(q, ignoreCase = true) } }
+    val shown = if (q.isEmpty()) alarms else alarms.filter(matches)
+    val shownDrafts = if (q.isEmpty()) drafts else drafts.filter(matches)
 
     Box(Modifier.fillMaxSize().padding(contentPadding)) {
         LazyColumn(
@@ -130,7 +138,7 @@ fun AlarmListScreen(
                     }
                 }
             }
-            if (alarms.isNotEmpty()) {
+            if (alarms.isNotEmpty() || drafts.isNotEmpty()) {
                 item {
                     OutlinedTextField(
                         value = query, onValueChange = { query = it }, singleLine = true,
@@ -156,6 +164,15 @@ fun AlarmListScreen(
                     }
                 }
             }
+            if (shownDrafts.isNotEmpty()) {
+                item(key = "drafts-header") {
+                    Text(
+                        "Drafts", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
+                items(shownDrafts, key = { "draft:${it.id}" }) { d -> DraftCard(d, use24, onEditDraft, onDeleteDraft) }
+            }
             if (alarms.isEmpty()) {
                 item {
                     Column(Modifier.fillMaxWidth().padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -168,7 +185,7 @@ fun AlarmListScreen(
                     }
                 }
             }
-            if (alarms.isNotEmpty() && shown.isEmpty()) {
+            if ((alarms.isNotEmpty() || drafts.isNotEmpty()) && shown.isEmpty() && shownDrafts.isEmpty()) {
                 item { Text("No reminders match \"$q\"", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 24.dp)) }
             }
             // Ungrouped reminders first, then each group under its own header.
@@ -348,5 +365,42 @@ internal fun AlarmCard(
                 }
             }
         }
+    }
+}
+
+
+/** A half-finished reminder kept as a draft: tap it to finish it in the editor, or delete it. It never rings. */
+@Composable
+internal fun DraftCard(a: Alarm, use24: Boolean, onEdit: (Alarm) -> Unit, onDelete: (Alarm) -> Unit) {
+    var confirmDelete by remember { mutableStateOf(false) }
+    Card(
+        onClick = { onEdit(a) },
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+    ) {
+        Row(Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Edit, null, tint = MaterialTheme.colorScheme.primary)
+            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                Text(
+                    if (a.name.isBlank()) "Untitled reminder" else a.displayName,
+                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    "Draft \u00B7 ${Fmt.summary(a, use24)}",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = { onEdit(a) }) { Text("Edit") }
+            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Delete draft") }
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("Delete this draft?") },
+            text = { Text(if (a.name.isBlank()) "It will be removed." else "\"${a.displayName}\" will be removed.") },
+            confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete(a) }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+        )
     }
 }

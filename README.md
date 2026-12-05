@@ -28,6 +28,7 @@ Everything runs on the phone, so no server or account is needed.
 | - | Pop-up card over other apps while the phone is in use | Settings, *Notifications*; `ring/PopupOverlay.kt` |
 | - | Home-screen icon: Auto background (black in light mode, white in dark mode) or a colour, notebook page in the accent colour (activity aliases) | Settings, *App icon* |
 | - | "Remind me of random people": when the reminder rings, 3 to 10 random people from your contacts, shown on its page and in the notification; the app never calls anyone | Settings, *Reminders of people* (off until turned on): one reminder of its own, at 6 PM with 5 people unless changed; once a day or repeating; each ring and its people are kept in History |
+| - | Drafts: closing Quick add, or leaving the new-reminder editor, keeps what was entered as a draft in a *Drafts* section of the Alarms tab; tap to finish it like a new reminder, or delete it. Drafts never ring | Alarms list |
 | - | Search box on the Alarms tab: filters reminders by name, group or notes | Alarms list |
 | - | First-launch questions and Settings, *How new reminders ring*: volume (starts at 25%), gradual increase (on, over 5 seconds) and how long each ring lasts | First launch, Settings |
 | - | Birthday import from phone calendars or .ics / .vcf files (Google Contacts export, other apps), as yearly reminders | Cake button on the Alarms tab |

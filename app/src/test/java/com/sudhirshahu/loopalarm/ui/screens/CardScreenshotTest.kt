@@ -95,6 +95,20 @@ class CardScreenshotTest {
         }
     }
 
+    /** Drafts in the Alarms list: half-finished reminders kept after the editor was left by mistake. */
+    @Test fun drafts() = shoot("drafts", ThemeMode.LIGHT) {
+        Column(
+            Modifier.width(411.dp).background(MaterialTheme.colorScheme.background).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            androidx.compose.material3.Text("Drafts", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            DraftCard(Alarm(id = 7, name = "Take vitamins", draft = true, intervalValue = 2, intervalUnit = IntervalUnit.HOURS, startMinute = 8 * 60), false, {}, {})
+            DraftCard(Alarm(id = 8, name = "", draft = true), false, {}, {})
+            val (a, next) = samples.first()
+            AlarmCard(a, next, now, false, { _, _ -> }, {}, {}, {}, {})
+        }
+    }
+
     @Test fun cardsLight() = shoot("cards-light", ThemeMode.LIGHT) { Cards() }
 
     @Test fun cardsDark() = shoot("cards-dark", ThemeMode.DARK) { Cards() }

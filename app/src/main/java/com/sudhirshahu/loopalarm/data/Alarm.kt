@@ -21,6 +21,8 @@ data class Alarm(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String = "",
     val enabled: Boolean = true,
+    /** a half-finished new reminder kept for later: listed under Drafts, never rings until it is saved for real */
+    @ColumnInfo(defaultValue = "0") val draft: Boolean = false,
     /** emoji shown next to the name; empty means the default alarm icon */
     @ColumnInfo(defaultValue = "") val icon: String = "",
     /** reminders with the same group name are listed together; empty means ungrouped */

@@ -9,11 +9,19 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface AlarmDao {
-    @Query("SELECT * FROM alarms ORDER BY startMinute, id")
+    /** The reminders (not the drafts): what the list shows and what the scheduler rings. */
+    @Query("SELECT * FROM alarms WHERE draft = 0 ORDER BY startMinute, id")
     fun observeAll(): Flow<List<Alarm>>
 
-    @Query("SELECT * FROM alarms")
+    @Query("SELECT * FROM alarms WHERE draft = 0")
     suspend fun getAll(): List<Alarm>
+
+    /** Half-finished reminders, newest first. */
+    @Query("SELECT * FROM alarms WHERE draft = 1 ORDER BY id DESC")
+    fun observeDrafts(): Flow<List<Alarm>>
+
+    @Query("SELECT * FROM alarms WHERE draft = 1")
+    suspend fun getDrafts(): List<Alarm>
 
     @Query("SELECT * FROM alarms WHERE id = :id")
     suspend fun get(id: Long): Alarm?
@@ -33,7 +41,7 @@ interface AlarmDao {
     @Query("UPDATE alarms SET callList = :list WHERE id = :id")
     suspend fun setPeopleList(id: Long, list: String)
 
-    @Query("UPDATE alarms SET enabled = :enabled, snoozeUntil = 0, skipUntil = 0 WHERE groupName = :group")
+    @Query("UPDATE alarms SET enabled = :enabled, snoozeUntil = 0, skipUntil = 0 WHERE groupName = :group AND draft = 0")
     suspend fun setGroupEnabled(group: String, enabled: Boolean)
 
     @Query("UPDATE alarms SET groupName = :newName WHERE groupName = :oldName")

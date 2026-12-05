@@ -31,6 +31,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
     val groups: StateFlow<List<String>> = alarmDao.observeAll()
         .map { list -> list.map { it.groupName.trim() }.filter { it.isNotEmpty() }.distinct().sortedWith(String.CASE_INSENSITIVE_ORDER) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    /** Half-finished new reminders, kept so they can be finished later or deleted. They never ring. */
+    val drafts: StateFlow<List<Alarm>> = alarmDao.observeDrafts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val history: StateFlow<List<HistoryEntry>> = historyDao.observeRecent()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val settings: StateFlow<AppSettings?> = app.settings.settings
@@ -48,17 +51,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Removes pictures no alarm uses any more (replaced, deleted, or picked in an editor that was not saved). */
     private fun cleanupImages() {
-        app.appScope.launch(Dispatchers.IO) { ImageStore.cleanup(app, alarmDao.getAll().flatMap { it.images }.toSet()) }
+        app.appScope.launch(Dispatchers.IO) { ImageStore.cleanup(app, (alarmDao.getAll() + alarmDao.getDrafts()).flatMap { it.images }.toSet()) }
     }
 
     suspend fun load(id: Long): Alarm? = alarmDao.get(id)
 
     fun save(alarm: Alarm, onSaved: (Long) -> Unit = {}) = viewModelScope.launch {
         // Editing clears any pending snooze/skip so the new schedule applies right away.
-        val id = alarmDao.upsert(alarm.copy(groupName = alarm.groupName.trim(), snoozeUntil = 0, skipUntil = 0))
+        val id = alarmDao.upsert(alarm.copy(groupName = alarm.groupName.trim(), snoozeUntil = 0, skipUntil = 0, draft = false))
         reschedule()
         cleanupImages()
         onSaved(if (alarm.id == 0L) id else alarm.id)
+    }
+
+    /**
+     * Keeps a half-finished reminder (one the user left without saving) as a draft: listed under Drafts, never rings.
+     * A draft that was being edited keeps its row. Runs in the app scope so leaving a screen never drops it.
+     */
+    fun saveDraft(alarm: Alarm) {
+        app.appScope.launch {
+            alarmDao.upsert(alarm.copy(groupName = alarm.groupName.trim(), snoozeUntil = 0, skipUntil = 0, draft = true))
+        }
     }
 
     fun setEnabled(alarm: Alarm, enabled: Boolean) = viewModelScope.launch {

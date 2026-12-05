@@ -7,6 +7,7 @@ import android.graphics.Bitmap
 import android.media.RingtoneManager
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -127,19 +128,21 @@ fun AlarmEditScreen(
     use24: Boolean,
     /** existing group names, offered as suggestions */
     groups: List<String>,
-    onBack: () -> Unit,
+    /** called with the reminder as edited, so a new one can be kept as a draft */
+    onBack: (Alarm) -> Unit,
     onSave: (Alarm) -> Unit,
     onDelete: (Alarm) -> Unit,
 ) {
     var a by remember(initial) { mutableStateOf(initial) }
     var confirmDelete by remember { mutableStateOf(false) }
     val error = validate(a)
+    BackHandler { onBack(a) }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(if (initial.id == 0L) "New alarm" else "Edit alarm") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                title = { Text(if (initial.draft) "Draft alarm" else if (initial.id == 0L) "New alarm" else "Edit alarm") },
+                navigationIcon = { IconButton(onClick = { onBack(a) }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     if (initial.id != 0L) IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Filled.Delete, "Delete") }
                     TextButton(onClick = { onSave(a) }, enabled = error == null) { Text("Save") }

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -141,6 +142,7 @@ private fun AppRoot(
     val alarms by vm.alarms.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
     val groups by vm.groups.collectAsStateWithLifecycle()
+    val drafts by vm.drafts.collectAsStateWithLifecycle()
     val use24 = Fmt.is24h(context, settings.timeFormat)
 
     var permissionCheck by remember { mutableIntStateOf(0) }
@@ -152,7 +154,7 @@ private fun AppRoot(
 
     var quickAdd by remember { mutableStateOf(false) }
     // Unsaved alarm handed from Quick add to the full editor.
-    var draft by remember { mutableStateOf<Alarm?>(null) }
+    var carried by remember { mutableStateOf<Alarm?>(null) }
 
     val backStack by nav.currentBackStackEntryAsState()
     val route = backStack?.destination?.route
@@ -209,6 +211,9 @@ private fun AppRoot(
                     onOpen = { nav.navigate("details/${it.id}") },
                     onQuickAdd = { quickAdd = true },
                     onOpenPermissions = { nav.navigate("permissions") },
+                    drafts = drafts,
+                    onEditDraft = { nav.navigate("edit/${it.id}") },
+                    onDeleteDraft = { vm.delete(it) },
                 )
             }
             composable("history") {
@@ -255,7 +260,7 @@ private fun AppRoot(
                 val id = entry.arguments?.getLong("id") ?: 0L
                 val initial by produceState<Alarm?>(null, id) {
                     value = when (id) {
-                        DRAFT_ID -> draft ?: settings.newAlarm()
+                        CARRIED_ID -> carried ?: settings.newAlarm()
                         0L -> settings.newAlarm()
                         else -> vm.load(id) ?: Alarm()
                     }
@@ -265,8 +270,17 @@ private fun AppRoot(
                         initial = a,
                         use24 = use24,
                         groups = groups,
-                        onBack = { nav.popBackStack() },
-                        onSave = { vm.save(it); draft = null; nav.popBackStack() },
+                        onBack = { cur ->
+                            // Leaving a new reminder (or a draft being edited) keeps what was entered, as a draft.
+                            val keep = if (cur.draft) cur != a else cur.id == 0L && cur != settings.newAlarm()
+                            if (keep) {
+                                vm.saveDraft(cur)
+                                Toast.makeText(context, "Saved as a draft", Toast.LENGTH_SHORT).show()
+                            }
+                            carried = null
+                            nav.popBackStack()
+                        },
+                        onSave = { vm.save(it); carried = null; nav.popBackStack() },
                         onDelete = { vm.delete(it); nav.popBackStack() },
                     )
                 }
@@ -279,10 +293,14 @@ private fun AppRoot(
             use24 = use24,
             base = settings.newAlarm(),
             onDismiss = { quickAdd = false },
+            onDraft = {
+                vm.saveDraft(it)
+                Toast.makeText(context, "Saved as a draft", Toast.LENGTH_SHORT).show()
+            },
             onSave = { vm.save(it); quickAdd = false },
-            onMoreOptions = { draft = it; quickAdd = false; nav.navigate("edit/$DRAFT_ID") },
+            onMoreOptions = { carried = it; quickAdd = false; nav.navigate("edit/$CARRIED_ID") },
         )
     }
 }
 
-private const val DRAFT_ID = -1L
+private const val CARRIED_ID = -1L

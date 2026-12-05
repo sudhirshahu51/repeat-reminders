@@ -46,6 +46,7 @@ class MigrationTest {
                 assertEquals("version $version: new settings start off", 0, a.peopleCount)
                 assertEquals("version $version", "", a.peopleList)
                 assertEquals("version $version", 0, a.peopleFrom)
+                assertEquals("version $version: not a draft", false, a.draft)
             } finally {
                 db.close()
             }
@@ -97,6 +98,6 @@ class MigrationTest {
     private fun dbName(version: Int) = "migration-test-$version.db"
 
     private companion object {
-        const val CURRENT_VERSION = 7
+        const val CURRENT_VERSION = 8
     }
 }

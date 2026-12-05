@@ -38,15 +38,18 @@ fun QuickAddSheet(
     use24: Boolean,
     base: Alarm = Alarm(),
     onDismiss: () -> Unit,
+    /** the sheet was closed without saving after something was entered: keep it as a draft */
+    onDraft: (Alarm) -> Unit = {},
     onSave: (Alarm) -> Unit,
     onMoreOptions: (Alarm) -> Unit,
 ) {
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val nowMinute = LocalTime.now().let { it.hour * 60 + it.minute + 1 } % 1440
-    var alarm by remember { mutableStateOf(base.copy(startMinute = nowMinute, scheduleMode = ScheduleMode.WEEK_DAYS)) }
+    val start = remember { base.copy(startMinute = nowMinute, scheduleMode = ScheduleMode.WEEK_DAYS) }
+    var alarm by remember { mutableStateOf(start) }
     var pickTime by remember { mutableStateOf(false) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {
+    ModalBottomSheet(onDismissRequest = { if (alarm != start) onDraft(alarm); onDismiss() }, sheetState = sheet) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(14.dp),
